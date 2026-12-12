@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <style>
+    body { width: 360px; font-family: system-ui, sans-serif; margin: 0; padding: 12px; background: #0f172a; color: #f8fafc; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 12px; }
+    .tab { flex: 1; padding: 8px; background: #1e293b; border: none; color: #cbd5e1; border-radius: 6px; cursor: pointer; font-weight: 600; }
+    .tab.active { background: #3b82f6; color: #fff; }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    label { display: block; font-size: 12px; color: #94a3b8; margin: 8px 0 4px; }
+    textarea, input, select { width: 100%; box-sizing: border-box; padding: 8px; border-radius: 6px; border: 1px solid #334155; background: #1e293b; color: #f8fafc; font-family: inherit; }
+    textarea { height: 110px; resize: vertical; }
+    .row { display: flex; gap: 8px; margin-top: 10px; }
+    button.primary { flex: 1; padding: 8px; background: #3b82f6; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; }
+    button.secondary { padding: 8px 12px; background: #334155; color: #fff; border: none; border-radius: 6px; cursor: pointer; }
+    audio { width: 100%; margin-top: 10px; }
+    .status { font-size: 12px; color: #38bdf8; margin-top: 8px; min-height: 16px; }
+    .voice-item { display: flex; justify-content: space-between; align-items: center; padding: 6px 8px; background: #1e293b; border-radius: 6px; margin-top: 6px; font-size: 13px; }
+    .voice-item button { background: #ef4444; color: #fff; border: none; border-radius: 4px; padding: 2px 6px; cursor: pointer; font-size: 11px; }
+    hr { border: 0; border-top: 1px solid #334155; margin: 14px 0; }
+    .server-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #1e293b;
+    padding: 6px 10px;
+    border-radius: 6px;
+    margin-bottom: 10px;
+    font-size: 12px;
+    }
+    .server-status { display: flex; align-items: center; gap: 6px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #eab308; }
+    .dot.online { background: #22c55e; box-shadow: 0 0 6px #22c55e; }
+    .dot.offline { background: #ef4444; box-shadow: 0 0 6px #ef4444; }
+    .dot.checking { background: #eab308; }
+    .refresh-btn {
+    background: transparent;
+    color: #94a3b8;
+    border: 1px solid #334155;
+    border-radius: 4px;
+    padding: 2px 6px;
+    font-size: 11px;
+    cursor: pointer;
+    }
+    .refresh-btn:hover { color: #f8fafc; border-color: #64748b; }
+  </style>
+</head>
+<body>
+    <div class="server-bar">
+    <div class="server-status">
+      <span id="status-dot" class="dot checking"></span>
+      <span id="status-text">Checking server...</span>
+    </div>
+    <button id="check-server-btn" class="refresh-btn" title="Re-check server">↻ Check</button>
+  </div>
+  <div class="tabs">
+    <button class="tab active" data-tab="playground">Isolated TTS</button>
+    <button class="tab" data-tab="voices">Voices &amp; Settings</button>
+  </div>
+
+  <!-- Isolated TTS Playground -->
+  <div id="playground" class="panel active">
+    <label for="pg-voice">Voice</label>
+    <select id="pg-voice"></select>
+
+    <label for="pg-text">Text to Speak</label>
+    <textarea id="pg-text" placeholder="Type or paste any text here..."></textarea>
+
+    <div class="row">
+      <button id="pg-generate" class="primary">Generate &amp; Play</button>
+      <button id="pg-stop" class="secondary">Stop</button>
+    </div>
+
+    <audio id="pg-audio" controls style="display:none;"></audio>
+    <div id="pg-status" class="status"></div>
+  </div>
+
+  <!-- Voices & Settings -->
+  <div id="voices" class="panel">
+    <label for="server-url">Local Server URL</label>
+    <input id="server-url" type="text" placeholder="http://localhost:8000" />
+
+    <label for="default-voice">Default Voice (for Page Selection)</label>
+    <select id="default-voice"></select>
+
+    <hr />
+    <strong>Add Custom Voice</strong>
+    <label for="new-voice-name">Voice Name</label>
+    <input id="new-voice-name" type="text" placeholder="e.g., My Custom Voice" />
+
+    <label for="new-voice-url">Hugging Face URL / Local Path (optional if uploading WAV)</label>
+    <input id="new-voice-url" type="text" placeholder="hf://kyutai/tts-voices/... or ./voice.wav" />
+
+    <label for="new-voice-file">Or Upload Local WAV Sample (3–10s clean audio)</label>
+    <input id="new-voice-file" type="file" accept=".wav,audio/wav" />
+
+    <div class="row">
+      <button id="add-voice-btn" class="primary">Add Voice</button>
+    </div>
+
+    <div id="voice-list"></div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
