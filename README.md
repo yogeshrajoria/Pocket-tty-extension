@@ -1,4 +1,4 @@
-# Pocket TTS Local Reader (Chrome MV3 Extension v1.1.0)
+# Pocket TTS Local Reader (Chrome MV3 Extension v0.0.2-preview)
 
 ## Features
 - Local and LAN server support (`http://localhost:8000`, `http://test.local:<port>`, LAN IPs, etc.)
