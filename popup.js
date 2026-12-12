@@ -17,6 +17,91 @@ const voiceListDiv = document.getElementById("voice-list");
 const pgStatus = document.getElementById("pg-status");
 const pgAudio = document.getElementById("pg-audio");
 
+const statusDot = document.getElementById("status-dot");
+const statusText = document.getElementById("status-text");
+const checkServerBtn = document.getElementById("check-server-btn");
+
+const nowReadingEl = document.getElementById("now-reading");
+const nrLabel = document.getElementById("nr-label");
+const nrText = document.getElementById("nr-text");
+const nrStop = document.getElementById("nr-stop");
+
+function normalizeServerUrl(raw) {
+  let url = (raw || "").trim();
+  if (!url) return "http://localhost:8000";
+  if (!/^https?:\/\//i.test(url)) {
+    url = `http://${url}`;
+  }
+  return url.replace(/\/+$/, "");
+}
+
+async function checkServerStatus(urlOverride = null) {
+  const { serverUrl = "http://localhost:8000" } = await chrome.storage.local.get(["serverUrl"]);
+  const baseUrl = normalizeServerUrl(urlOverride || serverUrl);
+
+  try {
+    new URL(baseUrl);
+  } catch {
+    statusDot.className = "dot offline";
+    statusText.textContent = "Invalid server URL";
+    return;
+  }
+
+  statusDot.className = "dot checking";
+  statusText.textContent = `Checking ${baseUrl}...`;
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 4000);
+
+  try {
+    let res = await fetch(`${baseUrl}/health`, { method: "GET", signal: controller.signal });
+    if (res.status === 404) {
+      res = await fetch(`${baseUrl}/`, { method: "GET", signal: controller.signal });
+    }
+    clearTimeout(timeout);
+
+    if (res.ok) {
+      statusDot.className = "dot online";
+      statusText.textContent = `Online (${baseUrl})`;
+    } else {
+      statusDot.className = "dot offline";
+      statusText.textContent = `Error ${res.status} (${baseUrl})`;
+    }
+  } catch {
+    clearTimeout(timeout);
+    statusDot.className = "dot offline";
+    statusText.textContent = `Offline (${baseUrl})`;
+  }
+}
+
+checkServerBtn.addEventListener("click", () => checkServerStatus());
+
+function renderPlaybackState(state) {
+  if (!state || state.status === "idle" || !state.text) {
+    nowReadingEl.classList.remove("active");
+    nrText.textContent = "";
+    return;
+  }
+  nowReadingEl.classList.add("active");
+  nrLabel.textContent = state.status === "loading" ? "⏳ Generating audio..." : "🔊 Reading now";
+  nrText.textContent = state.text;
+}
+
+nrStop.addEventListener("click", () => {
+  pgAudio.pause();
+  chrome.runtime.sendMessage({ type: "STOP_AUDIO" });
+});
+
+chrome.storage.local.get(["playbackState"], ({ playbackState }) => {
+  renderPlaybackState(playbackState);
+});
+
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === "local" && changes.playbackState) {
+    renderPlaybackState(changes.playbackState.newValue);
+  }
+});
+
 async function loadState() {
   const { voices = [], defaultVoice = "alba", serverUrl = "http://localhost:8000" } =
     await chrome.storage.local.get(["voices", "defaultVoice", "serverUrl"]);
@@ -47,10 +132,6 @@ async function loadState() {
 
 defaultVoiceSelect.addEventListener("change", () => {
   chrome.storage.local.set({ defaultVoice: defaultVoiceSelect.value });
-});
-
-serverUrlInput.addEventListener("change", () => {
-  chrome.storage.local.set({ serverUrl: serverUrlInput.value.trim() || "http://localhost:8000" });
 });
 
 serverUrlInput.addEventListener("change", () => {
@@ -118,8 +199,8 @@ document.getElementById("pg-generate").addEventListener("click", async () => {
     }
 
     const res = await fetch(`${normalizeServerUrl(serverUrl)}/tts`, {
-        method: "POST",
-        body: formData
+      method: "POST",
+      body: formData
     });
 
     if (!res.ok) throw new Error(`Server returned ${res.status}`);
@@ -140,63 +221,6 @@ document.getElementById("pg-stop").addEventListener("click", () => {
   chrome.runtime.sendMessage({ type: "STOP_AUDIO" });
   pgStatus.textContent = "Stopped.";
 });
-
-function normalizeServerUrl(raw) {
-  let url = (raw || "").trim();
-  if (!url) return "http://localhost:8000";
-  if (!/^https?:\/\//i.test(url)) {
-    url = `http://${url}`;
-  }
-  return url.replace(/\/+$/, "");
-}
-
-const statusDot = document.getElementById("status-dot");
-const statusText = document.getElementById("status-text");
-const checkServerBtn = document.getElementById("check-server-btn");
-
-
-async function checkServerStatus(urlOverride = null) {
-  const { serverUrl = "http://localhost:8000" } = await chrome.storage.local.get(["serverUrl"]);
-  const baseUrl = normalizeServerUrl(urlOverride || serverUrl);
-
-  try {
-    new URL(baseUrl);
-  } catch {
-    statusDot.className = "dot offline";
-    statusText.textContent = "Invalid server URL";
-    return;
-  }
-
-  statusDot.className = "dot checking";
-  statusText.textContent = `Checking ${baseUrl}...`;
-
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 4000);
-
-  try {
-    let res = await fetch(`${baseUrl}/health`, { method: "GET", signal: controller.signal });
-    if (res.status === 404) {
-      res = await fetch(`${baseUrl}/`, { method: "GET", signal: controller.signal });
-    }
-    clearTimeout(timeout);
-
-    if (res.ok) {
-      statusDot.className = "dot online";
-      statusText.textContent = `Online (${baseUrl})`;
-    } else {
-      statusDot.className = "dot offline";
-      statusText.textContent = `Error ${res.status} (${baseUrl})`;
-    }
-  } catch {
-    clearTimeout(timeout);
-    statusDot.className = "dot offline";
-    statusText.textContent = `Offline (${baseUrl})`;
-  }
-}
-
-
-
-checkServerBtn.addEventListener("click", () => checkServerStatus());
 
 loadState();
 checkServerStatus();
