@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Pocket TTS Local Reader",
-  "version": "0.0.1-alpha",
+  "version": "0.0.2-preview",
   "description": "Local Text-to-Speech powered by Kyutai Pocket TTS.",
   "author": "ProjectX",
   "permissions": [

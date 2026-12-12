@@ -7,6 +7,14 @@ chrome.runtime.onMessage.addListener((msg) => {
       currentAudio = null;
     }
     currentAudio = new Audio(msg.audioDataUrl);
+    currentAudio.onended = () => {
+      currentAudio = null;
+      chrome.runtime.sendMessage({ type: "OFFSCREEN_ENDED" }).catch(() => {});
+    };
+    currentAudio.onerror = () => {
+      currentAudio = null;
+      chrome.runtime.sendMessage({ type: "OFFSCREEN_ENDED" }).catch(() => {});
+    };
     currentAudio.play();
   } else if (msg.type === "OFFSCREEN_STOP") {
     if (currentAudio) {
